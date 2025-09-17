@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Komp’yuter savodxonligi testi</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+
+  <!-- LOGIN BOX -->
+  <div class="login-box" id="loginBox">
+    <form id="loginForm">
+  <h3>Login</h3>
+  <input type="text" id="userLogin" placeholder="Sizga berilgan loginni kiriting"><br><br>
+
+  <!-- Test tanlash -->
+  <select id="testSelect">
+    <option value="questions">Dmed</option>
+    <option value="kompyuter_savotxonligi">Kompyuter savodxonligi</option>
+    <option value="potronaj">Patranaj</option>
+    <option value="uash">UASH</option>
+    <option value="hamshira">Hamshiralik ishi</option>
+    <option value="akusher">Akusher</option>
+  </select><br><br>
+
+  <button type="submit">Kiritish</button>
+</form>
+
+  </div>
+
+
+  <!-- QUIZ BOX -->
+  <div class="quiz_box" id="quizBox">
+    <header>
+      <div class="title">Komp’yuter savodxonligi testi</div>
+      <div class="timer">
+        <div class="time_left_txt">Vaqt qoldi</div>
+        <div class="timer_sec">50</div>
+      </div>
+      <div class="time_line"></div>
+    </header>
+
+    <section>
+      <div class="que_text"></div>
+      <div class="option_list"></div>
+    </section>
+
+    <footer>
+      <div class="total_que"></div>
+      <button class="next_btn">Keyingisi</button>
+    </footer>
+  </div>
+
+  <!-- RESULT BOX -->
+<div id="resultArea" class="result" role="region" style="display:none;">
+  <div style="font-size:16px; color:var(--muted)">Test yakunlandi</div>
+  <div class="big" id="percent">0%</div>
+  <div class="stats">
+    <div class="stat">To'g'ri: <strong id="correctCount">0</strong></div>
+    <div class="stat">Noto'g'ri: <strong id="wrongCount">0</strong></div>
+    <div class="stat">Jami: <strong id="totalCount">50</strong></div>
+    <div class="stat">Ball: <strong id="score">0</strong></div>
+  </div>
+  <div class="message" id="passMessage" style="color: red;">Siz testdan o'tolmadingiz ❌</div>
+  <button id="retryBtn" class="primary" style="margin-top:16px">Testni qayta yechish</button>
+</div>
+
+
+</div>
+<script>
+// ======= GLOBAL VARIABLAR =======
+const loginForm = document.getElementById("loginForm");
+const loginBox  = document.getElementById("loginBox");
+const quizBox   = document.getElementById("quizBox");
+
+const option_list = quizBox.querySelector(".option_list");
+const timeText    = quizBox.querySelector(".time_left_txt");
+const timeCount   = quizBox.querySelector(".timer_sec");
+const next_btn    = quizBox.querySelector(".next_btn");
+const bottom_ques_counter = quizBox.querySelector(".total_que");
+
+const correctLogin = "test";  // login paroli
+let selectedTest = "";
+
+let timeValue = 50;
+let que_count = 0;
+let que_numb  = 1;
+let userScore = 0;
+let counter;
+let answered = false; // savolga javob berildimi degan flag
+let currentQuestions = []; // Faqat 50 ta savolni saqlash uchun
+
+// ======= LOGIN LOGIKA =======
+loginForm.addEventListener("submit", e => {
+  e.preventDefault();
+  const val = document.getElementById("userLogin").value.trim();
+  const testSelect = document.getElementById("testSelect");
+  selectedTest = testSelect.value;  
+
+  if (val === correctLogin) {
+    loadScript(`${selectedTest}.js`, () => {
+      loginBox.style.display = "none";
+      quizBox.style.display  = "block";
+      startQuiz();
+    });
+  } else {
+    alert("Login noto‘g‘ri!");
+  }
+});
+
+function loadScript(src, callback){
+  const script = document.createElement("script");
+  script.src = src;
+  script.onload = callback;
+  document.body.appendChild(script);
+}
+
+// ======= QUIZ FUNKSIYALARI =======
+function startQuiz(){
+  // Barcha savollarni aralashtirish va faqat 50 tasini tanlash
+  currentQuestions = [...questions].sort(() => Math.random() - 0.5).slice(0, 50);
+
+  que_count = 0;
+  que_numb = 1;
+  userScore = 0;
+  answered = false;
+
+  // Keyingisi tugmasi testi boshlangandan boshlab ko'rinsin
+  next_btn.classList.add("show");
+
+  showQuestions(0);
+  queCounter(1);
+  startTimer(timeValue);
+}
+
+function showQuestions(index){
+  const que_text = quizBox.querySelector(".que_text");
+  que_text.innerHTML = `<span>${currentQuestions[index].question}</span>`;
+  option_list.innerHTML = "";
+
+  // har safar yangi savolga o'tilganda answered false qilish
+  answered = false;
+
+  // variantlarni aralashtirish
+  let opts = [...currentQuestions[index].options];
+  opts.sort(()=>Math.random()-0.5);
+
+  opts.forEach(opt=>{
+    const div = document.createElement("div");
+    div.className="option";
+    div.innerHTML=`<span>${opt}</span>`;
+    div.onclick = ()=> optionSelected(div);
+    option_list.appendChild(div);
+  });
+}
+
+function optionSelected(answer){
+  clearInterval(counter);
+  answered = true; // foydalanuvchi javob berdi
+
+  let userAns = answer.textContent;
+  let corAns  = currentQuestions[que_count].answer;
+  const allOptions = option_list.children;
+  if(userAns===corAns){
+    userScore++;
+    answer.classList.add("correct");
+  } else {
+    answer.classList.add("incorrect");
+    for(let opt of allOptions){
+      if(opt.textContent===corAns) opt.classList.add("correct");
+    }
+  }
+  for(let opt of allOptions){ opt.classList.add("disabled"); }
+  // tugma allaqachon ko'rinadi (startQuiz dagi add("show"))
+}
+
+next_btn.onclick = ()=>{
+  const allOptions = option_list.children;
+
+  // agar foydalanuvchi javob bermagan bo'lsa — xato deb olinadi
+  if(!answered){
+    clearInterval(counter);
+    const corAns = currentQuestions[que_count].answer;
+    for(let opt of allOptions){
+      if(opt.textContent === corAns) opt.classList.add("correct");
+      opt.classList.add("disabled");
+    }
+    // qisqa kutish — foydalanuvchi to'g'ri javobni ko'ra olsin
+    setTimeout(()=>{
+      if(que_count < currentQuestions.length-1){
+        que_count++;
+        que_numb++;
+        showQuestions(que_count);
+        queCounter(que_numb);
+        clearInterval(counter);
+        startTimer(timeValue);
+      } else {
+        clearInterval(counter);
+        showResult();
+      }
+    }, 700);
+    return;
+  }
+
+  // agar javob berilgan bo'lsa — odatiy kelishuv
+  if(que_count < currentQuestions.length-1){
+    que_count++;
+    que_numb++;
+    showQuestions(que_count);
+    queCounter(que_numb);
+    clearInterval(counter);
+    startTimer(timeValue);
+  } else {
+    clearInterval(counter);
+    showResult();
+  }
+};
+
+function showResult(){
+  quizBox.style.display="none";
+  document.getElementById("resultArea").style.display="block";
+
+  const correctCount = userScore;
+  const wrongCount   = currentQuestions.length - userScore;
+  const totalCount   = currentQuestions.length;
+  const percent      = Math.round((correctCount / totalCount) * 100);
+
+  // Statistika chiqarish
+  document.getElementById("correctCount").textContent = correctCount;
+  document.getElementById("wrongCount").textContent   = wrongCount;
+  document.getElementById("totalCount").textContent   = totalCount;
+  document.getElementById("score").textContent        = correctCount;
+  document.getElementById("percent").textContent      = percent + "%";
+
+  // Pass / Fail tekshirish (60% dan ko‘p bo‘lsa o‘tadi)
+  const passMessage = document.getElementById("passMessage");
+  if (correctCount >= Math.ceil(totalCount * 0.6)) {
+    passMessage.textContent = "Tabriklaymiz! Siz testdan o'tdingiz ✅";
+    passMessage.style.color = "green";
+  } else {
+    passMessage.textContent = "Siz testdan o'tolmadingiz ❌";
+    passMessage.style.color = "red";
+  }
+}
+
+function startTimer(time){
+  counter = setInterval(()=>{
+    timeCount.textContent = time;
+    time--;
+    if(time<0){
+      clearInterval(counter);
+      // vaqt tugaganda ham foydalanuvchi keyingi tugmasini bosib xato deb hisoblanadi
+      next_btn.classList.add("show");
+    }
+  },1000);
+}
+
+function queCounter(index){
+  bottom_ques_counter.innerHTML =
+     `<span>${currentQuestions.length} dan ${index} - savol</span>`;
+}
+
+// Restart / Quit
+document.getElementById("retryBtn").onclick = ()=>{
+  document.getElementById("resultArea").style.display="none";
+  quizBox.style.display="block";
+  timeValue=50; que_count=0; que_numb=1; userScore=0; answered=false;
+  startQuiz();
+};
+</script>
+</body>
+</html>
